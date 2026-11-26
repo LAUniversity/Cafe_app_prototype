@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bean &amp; Barrow – Café dashboard (prototype)</title>
+<!-- Pico CSS v2: official CDN file -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+<style>
+/* Brand: terracotta accent on cream, set through Pico's own variables (all pairs checked for WCAG AA) */
+:root{
+  --pico-primary:#9c3517; --pico-primary-background:#9c3517; --pico-primary-underline:rgba(156,53,23,.5);
+  --pico-primary-hover:#74270f; --pico-primary-hover-background:#74270f; --pico-primary-hover-underline:#74270f;
+  --pico-primary-focus:rgba(156,53,23,.35); --pico-primary-inverse:#fff;
+  --pico-background-color:#fbf6ee; --pico-card-background-color:#fff; --pico-card-sectioning-background-color:#fff;
+  --pico-muted-color:#5f5148; --pico-color:#2b211c;
+}
+/* Small layout adjustments only */
+:focus-visible{outline:3px solid #1b3fa0!important;outline-offset:2px}
+body>header{background:#fff;border-bottom:3px solid var(--pico-primary);padding:0}
+.brand{font-weight:700;font-size:1.25rem;color:var(--pico-primary)}
+.logo{display:inline-block;vertical-align:-5px;margin-right:.4rem}
+h1{font-size:1.9rem;margin-bottom:.4rem}
+.big{font-size:2.2rem;font-weight:700;line-height:1.1;margin:0}
+.sub{color:var(--pico-muted-color);margin:0}
+.sortbtn{all:unset;cursor:pointer;font-weight:700;color:var(--pico-primary);text-decoration:underline}
+.sortbtn:focus-visible{outline:3px solid #1b3fa0}
+.bar{display:inline-block;height:.9rem;background:var(--pico-primary);border-radius:3px;vertical-align:middle;min-width:2px}
+.barcell{width:30%;min-width:110px}
+.badge{display:inline-block;padding:.1rem .6rem;border-radius:1rem;font-size:.85rem;font-weight:700;white-space:nowrap}
+.ok{background:#d7f0de;color:#14532d}.low{background:#fff0c2;color:#5c3b00}.out{background:#fbd5d5;color:#7a1111}
+.warn{border-left:6px solid #b45309}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+.chip{width:2.5rem;height:2.5rem;border-radius:.5rem;display:inline-block;vertical-align:middle;margin-right:.6rem}
+td .btn-sm{padding:.2rem .7rem;font-size:.85rem;margin:0;width:auto}
+[hidden]{display:none!important}
+footer small{color:var(--pico-muted-color)}
+@media (max-width:767px){h1{font-size:1.5rem}.big{font-size:1.8rem}}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER AND NAVIGATION (shown on every screen) ===== -->
+<header>
+  <nav class="container" aria-label="Main">
+    <ul><li class="brand"><svg class="logo" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Bean &amp; Barrow</li></ul>
+    <ul>
+      <li><a href="#" data-go="overview">Overview</a></li>
+      <li><a href="#" data-go="sales">Sales by item</a></li>
+      <li><a href="#" data-go="stock">Stock levels</a></li>
+      <li><a href="#" data-go="nyi" data-title="Staff rota">Staff</a></li>
+      <li><a href="#" data-go="nyi" data-title="Settings">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="container">
+<p id="live" class="sub" role="status" aria-live="polite" style="min-height:1.5rem"></p>
+
+<!-- ===== SCREEN 1: OVERVIEW ===== -->
+<section id="overview" data-screen>
+  <h1 tabindex="-1">Good afternoon – here’s your day so far</h1>
+  <p class="sub" id="todayDate"></p>
+  <div class="grid">
+    <article><h2 class="sub" style="font-size:1rem">Today’s sales</h2><p class="big" id="ovSales"></p><p class="sub">Up 6% on last Thursday at this time</p></article>
+    <article><h2 class="sub" style="font-size:1rem">Orders</h2><p class="big" id="ovOrders"></p><p class="sub">Average order £6.80</p></article>
+    <article><h2 class="sub" style="font-size:1rem">Busiest hour</h2><p class="big">8–9am</p><p class="sub">38 orders, mostly flat whites</p></article>
+  </div>
+  <div class="grid">
+    <article>
+      <h2>Yesterday’s best seller</h2>
+      <p><span class="chip" style="background:#9c3517" aria-hidden="true"></span><strong id="ovBest"></strong></p>
+      <p class="sub" id="ovBestSub"></p>
+      <a href="#" role="button" data-go="sales">See all items sold yesterday</a>
+    </article>
+    <article class="warn">
+      <h2>Stock needs attention</h2>
+      <p id="ovStock"></p>
+      <a href="#" role="button" class="secondary" data-go="stock">Check stock levels</a>
+    </article>
+  </div>
+</section>
+
+<!-- ===== SCREEN 2: SALES BY ITEM ===== -->
+<section id="sales" data-screen hidden>
+  <h1 tabindex="-1">Sales by item</h1>
+  <p class="sub">Choose a column heading to sort. Select an item name to see its last 7 days.</p>
+  <div class="tools">
+    <label>Find an item
+      <input type="search" id="q" placeholder="e.g. latte" autocomplete="off">
+    </label>
+    <label>Time period
+      <select id="period">
+        <option value="y">Yesterday (Wed 25 Nov)</option>
+        <option value="w">Last 7 days (19–25 Nov)</option>
+      </select>
+    </label>
+  </div>
+  <div class="overflow-auto">
+    <table id="salesTable"></table>
+  </div>
+  <p id="salesEmpty" role="alert" hidden></p>
+</section>
+
+<!-- ===== SCREEN 3: ITEM DETAILS ===== -->
+<section id="item" data-screen hidden>
+  <nav aria-label="Breadcrumb"><ul>
+    <li><a href="#" data-go="sales">Sales by item</a></li>
+    <li id="crumb" aria-current="page"></li>
+  </ul></nav>
+  <h1 tabindex="-1" id="itemTitle"></h1>
+  <div class="grid" id="itemStats"></div>
+  <article>
+    <h2>Last 7 days</h2>
+    <div class="overflow-auto"><table id="itemTable"></table></div>
+  </article>
+  <p><a href="#" role="button" class="secondary" data-go="sales">← Back to sales by item</a>
+     <a href="#" role="button" class="outline" data-go="stock">Check stock levels</a></p>
+</section>
+
+<!-- ===== SCREEN 4: STOCK LEVELS ===== -->
+<section id="stock" data-screen hidden>
+  <h1 tabindex="-1">Stock levels</h1>
+  <article class="warn" id="stockWarn"></article>
+  <label>Show
+    <select id="filter">
+      <option value="all">All items</option>
+      <option value="low">Low or out of stock only</option>
+    </select>
+  </label>
+  <p id="stockMsg" role="status"></p>
+  <div class="overflow-auto"><table id="stockTable"></table></div>
+</section>
+
+<!-- ===== OUT-OF-SCOPE SCREEN (Staff, Settings, Reorder) ===== -->
+<section id="nyi" data-screen hidden>
+  <h1 tabindex="-1" id="nyiTitle"></h1>
+  <article role="status"><p>This part isn’t in the prototype yet.</p>
+  <a href="#" role="button" data-go="overview">Back to overview</a></article>
+</section>
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="container">
+  <small>Bean &amp; Barrow dashboard · clickable prototype with made-up data · <a href="#" id="reset">Reset prototype</a></small>
+</footer>
+
+<script>
+/* ===== FAKE DATA (in memory only) ===== */
+const raw=[
+["Flat White","Coffee",3.40,88,.55,140,60],["Latte","Coffee",3.50,74,.55,120,50],["Cappuccino","Coffee",3.30,60,.55,95,40],
+["Americano","Coffee",2.90,44,.55,110,40],["Espresso","Coffee",2.40,26,.55,80,25],["Mocha","Coffee",3.80,36,.55,24,30],
+["Hot Chocolate","Coffee",3.60,31,.55,38,25],["English Breakfast Tea","Tea",2.60,37,.55,90,30],["Earl Grey","Tea",2.60,23,.55,64,25],
+["Peppermint Tea","Tea",2.70,17,.55,12,20],["Chai Latte","Tea",3.70,22,.55,45,20],["Victoria Sponge Slice","Cake",3.90,29,.55,6,10],
+["Lemon Drizzle Slice","Cake",3.70,25,.55,15,10],["Carrot Cake Slice","Cake",4.00,21,.55,0,8],["Chocolate Brownie","Cake",3.20,33,.55,32,15],
+["Fruit Scone with Jam","Cake",3.50,23,.55,18,12],["Bacon Roll","Sandwich",5.20,31,.55,22,15],["Cheddar & Pickle Sandwich","Sandwich",5.50,19,.55,9,10],
+["Chicken & Avocado Sandwich","Sandwich",6.20,18,.55,14,10],["Halloumi & Veg Toastie","Sandwich",5.90,22,.55,5,10]];
+const F=[.95,1.1,1.4,1.25,.85,.9,1]; // Thu..Wed weekday pattern
+const days=[19,20,21,22,23,24,25].map(d=>new Date(2026,10,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}));
+const items=raw.map((r,i)=>({id:i,name:r[0],cat:r[1],price:r[2],s:F.map((f,d)=>Math.round(r[3]*f)+((i*7+d*3)%5-2)),today:Math.round(r[3]*r[4]),stock:r[5],re:r[6]}));
+const sum=a=>a.reduce((x,y)=>x+y,0), gbp=n=>"£"+n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const status=i=>i.stock===0?["out","✕ Out of stock"]:i.stock<=i.re?["low","▲ Low"]:["ok","● OK"];
+const avg=i=>sum(i.s)/7;
+const $=id=>document.getElementById(id);
+const S0={sort:"units",dir:-1,period:"y",q:"",filter:"all",item:null};
+let S={...S0};
+
+/* ===== NAVIGATION ===== */
+function go(page,title){
+  document.querySelectorAll("[data-screen]").forEach(s=>s.hidden=s.id!==page);
+  document.querySelectorAll("header a[data-go]").forEach(a=>{
+    const on=a.dataset.go===page&&(page!=="nyi"||a.dataset.title===title);
+    on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");});
+  if(page==="nyi")$("nyiTitle").textContent=title||"Not available";
+  $("live").textContent="";
+  render(); window.scrollTo(0,0);
+  $(page).querySelector("h1").focus();
+}
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-go],[data-sort],[data-item],[data-reorder],#reset");
+  if(!a)return; e.preventDefault();
+  if(a.id==="reset"){S={...S0};$("q").value="";$("period").value="y";$("filter").value="all";$("stockMsg").textContent="";go("overview");$("live").textContent="Prototype reset.";return}
+  if(a.dataset.sort){const k=a.dataset.sort;S.dir=S.sort===k?-S.dir:(k==="name"||k==="cat"?1:-1);S.sort=k;renderSales();
+    $("live").textContent="Sorted by "+a.textContent+", "+(S.dir<0?"highest first.":"lowest first (or A–Z).");
+    document.querySelector('[data-sort="'+k+'"]').focus();return}
+  if(a.dataset.item){S.item=+a.dataset.item;go("item");return}
+  if(a.dataset.reorder!==undefined){$("stockMsg").textContent="This part isn’t in the prototype yet.";return}
+  go(a.dataset.go,a.dataset.title);
+});
+$("q").addEventListener("input",e=>{S.q=e.target.value;renderSales()});
+$("period").addEventListener("change",e=>{S.period=e.target.value;renderSales()});
+$("filter").addEventListener("change",e=>{S.filter=e.target.value;renderStock()});
+
+/* ===== RENDERING ===== */
+const units=i=>S.period==="y"?i.s[6]:sum(i.s);
+const bar=(v,max)=>`<span class="bar" style="width:${Math.round(v/max*100)}%" aria-hidden="true"></span>`;
+function render(){renderOverview();renderSales();renderItem();renderStock()}
+
+function renderOverview(){
+  $("todayDate").textContent="Thursday 26 November 2026, as of 2:15pm";
+  const t=sum(items.map(i=>i.today*i.price)); $("ovSales").textContent=gbp(t);
+  $("ovOrders").textContent=Math.round(sum(items.map(i=>i.today))/1.9);
+  const b=[...items].sort((x,y)=>y.s[6]-x.s[6])[0];
+  $("ovBest").textContent=b.name; $("ovBestSub").textContent=b.s[6]+" sold yesterday · "+gbp(b.s[6]*b.price);
+  const low=items.filter(i=>status(i)[0]!=="ok").length;
+  $("ovStock").textContent=low+" items are low or out of stock. Check them before the lunchtime rush.";
+}
+function renderSales(){
+  const q=S.q.trim().toLowerCase();
+  let rows=items.filter(i=>i.name.toLowerCase().includes(q));
+  const v=i=>S.sort==="name"?i.name:S.sort==="cat"?i.cat:S.sort==="units"?units(i):units(i)*i.price;
+  rows.sort((a,b)=>(v(a)>v(b)?1:v(a)<v(b)?-1:0)*S.dir);
+  const max=Math.max(...items.map(units));
+  const th=(k,l)=>`<th scope="col" aria-sort="${S.sort===k?(S.dir<0?"descending":"ascending"):"none"}"><button class="sortbtn" data-sort="${k}">${l}</button></th>`;
+  $("salesTable").innerHTML=`<caption>${S.period==="y"?"Items sold yesterday, Wednesday 25 November":"Items sold over the last 7 days"}</caption>
+  <thead><tr>${th("name","Item")}${th("cat","Category")}${th("units","Units sold")}${th("rev","Sales")}<th scope="col">Compared with top seller</th></tr></thead>
+  <tbody>${rows.map(i=>`<tr><th scope="row"><a href="#" data-item="${i.id}">${i.name}</a></th><td>${i.cat}</td><td>${units(i)}</td><td>${gbp(units(i)*i.price)}</td><td class="barcell">${bar(units(i),max)}</td></tr>`).join("")}</tbody>`;
+  const e=$("salesEmpty"); e.hidden=rows.length>0;
+  e.textContent=rows.length?"":`No items match “${S.q}”. Check the spelling or clear the search box to see all 20 items.`;
+}
+function renderItem(){
+  if(S.item===null)return;
+  const i=items[S.item], st=status(i), max=Math.max(...i.s);
+  $("crumb").textContent=i.name; $("itemTitle").textContent=i.name;
+  $("itemStats").innerHTML=`<article><h2 class="sub" style="font-size:1rem">Sold yesterday</h2><p class="big">${i.s[6]}</p><p class="sub">${gbp(i.s[6]*i.price)} at ${gbp(i.price)} each</p></article>
+  <article><h2 class="sub" style="font-size:1rem">Last 7 days</h2><p class="big">${sum(i.s)}</p><p class="sub">About ${Math.round(avg(i))} a day</p></article>
+  <article><h2 class="sub" style="font-size:1rem">Stock</h2><p class="big">${i.stock}</p><p><span class="badge ${st[0]}">${st[1]}</span></p></article>`;
+  $("itemTable").innerHTML=`<caption>${i.name}: units and sales per day</caption><thead><tr><th scope="col">Day</th><th scope="col">Units</th><th scope="col">Sales</th><th scope="col">Chart</th></tr></thead>
+  <tbody>${i.s.map((n,d)=>`<tr><th scope="row">${days[d]}</th><td>${n}</td><td>${gbp(n*i.price)}</td><td class="barcell">${bar(n,max)}</td></tr>`).join("")}</tbody>`;
+}
+function renderStock(){
+  const need=items.filter(i=>status(i)[0]!=="ok"), out=items.filter(i=>i.stock===0);
+  $("stockWarn").innerHTML=`<strong>${need.length} items need attention.</strong> ${out.length} out of stock (${out.map(i=>i.name).join(", ")}) and ${need.length-out.length} running low.`;
+  const rows=(S.filter==="low"?need:items);
+  $("stockTable").innerHTML=`<caption>Stock levels, sorted with the most urgent first</caption><thead><tr><th scope="col">Item</th><th scope="col">In stock</th><th scope="col">Reorder at</th><th scope="col">Days left</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+  <tbody>${[...rows].sort((a,b)=>a.stock/a.re-b.stock/b.re).map(i=>{const s=status(i);
+  return `<tr><th scope="row"><a href="#" data-item="${i.id}">${i.name}</a></th><td>${i.stock}</td><td>${i.re}</td><td>${(i.stock/avg(i)).toFixed(1)}</td><td><span class="badge ${s[0]}">${s[1]}</span></td><td>${s[0]==="ok"?"–":`<button class="btn-sm outline" data-reorder>Reorder</button>`}</td></tr>`}).join("")}</tbody>`;
+}
+go("overview");
+</script>
+</body>
+</html>
